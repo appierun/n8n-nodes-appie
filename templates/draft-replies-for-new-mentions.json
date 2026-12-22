@@ -1,0 +1,192 @@
+{
+  "name": "Draft replies for new Appie mentions",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nThis workflow helps community managers review new Appie mention threads and prepare reply drafts. Appie Trigger polls the project's saved keywords. Mentions are not real-time: a scan runs at most once per day and costs credits when it runs. If the credit balance is too low, the trigger still returns existing mentions and marks scan_skipped. The workflow stops when a scan was skipped so you can add credits before drafting. It also skips a mention that already has a draft, which avoids spending credits twice on the same thread. For each remaining mention, Appie writes a reply draft. Appie never posts to the source site. The last step keeps the draft text and source URL so you can review the reply and paste it yourself.\n\n### Setup\nInstall the n8n-nodes-appie community node, then add Appie API credentials with a project esk_ key from the Appie API page. Save mention keywords in Appie before you activate the workflow. Self-hosted n8n is required until the node is verified. Run a manual test, confirm the draft text, and only then activate polling. Package docs: https://appie.run/docs/n8n\n\n### Customization\nChange the poll limit on the trigger. Add a notification node after Prepare Draft For Review if you want the draft sent to email or chat.",
+        "height": 520,
+        "width": 460,
+        "color": 1
+      },
+      "id": "a1b2c3d4-1111-4111-8111-overview0001",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-520, -280]
+    },
+    {
+      "parameters": {
+        "content": "## Watch and filter mentions\nPoll Appie for new threads, then skip a low-credit scan or a mention that already has a draft.",
+        "height": 220,
+        "width": 520,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1111-4111-8111-section0001",
+      "name": "Watch And Filter",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -280]
+    },
+    {
+      "parameters": {
+        "content": "## Draft and review\nCreate a reply draft and keep the source URL. Paste the draft yourself. Appie never posts it.",
+        "height": 220,
+        "width": 460,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1111-4111-8111-section0002",
+      "name": "Draft And Review",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [500, -280]
+    },
+    {
+      "parameters": {
+        "limit": 50
+      },
+      "id": "a1b2c3d4-1111-4111-8111-trigger0001",
+      "name": "Watch New Mentions",
+      "type": "n8n-nodes-appie.appieTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "scan-skipped",
+              "leftValue": "={{ $json.scan_skipped }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-1111-4111-8111-ifscan0001",
+      "name": "Scan Was Skipped",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-draft",
+              "leftValue": "={{ $json.draft }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-1111-4111-8111-ifdraft001",
+      "name": "Mention Already Has Draft",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 120]
+    },
+    {
+      "parameters": {
+        "resource": "mention",
+        "operation": "draftReply",
+        "mentionId": "={{ $('Watch New Mentions').item.json.id }}"
+      },
+      "id": "a1b2c3d4-1111-4111-8111-draft00001",
+      "name": "Draft Reply",
+      "type": "n8n-nodes-appie.appie",
+      "typeVersion": 1,
+      "position": [720, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "draft-content",
+              "name": "draft",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "source-url",
+              "name": "source_url",
+              "value": "={{ $json.source_url }}",
+              "type": "string"
+            },
+            {
+              "id": "mention-id",
+              "name": "mention_id",
+              "value": "={{ $json.mention_id }}",
+              "type": "number"
+            },
+            {
+              "id": "posted",
+              "name": "posted",
+              "value": "={{ $json.posted }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-1111-4111-8111-setdraft01",
+      "name": "Prepare Draft For Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [960, 200]
+    }
+  ],
+  "connections": {
+    "Watch New Mentions": {
+      "main": [[{ "node": "Scan Was Skipped", "type": "main", "index": 0 }]]
+    },
+    "Scan Was Skipped": {
+      "main": [
+        [],
+        [{ "node": "Mention Already Has Draft", "type": "main", "index": 0 }]
+      ]
+    },
+    "Mention Already Has Draft": {
+      "main": [
+        [],
+        [{ "node": "Draft Reply", "type": "main", "index": 0 }]
+      ]
+    },
+    "Draft Reply": {
+      "main": [[{ "node": "Prepare Draft For Review", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

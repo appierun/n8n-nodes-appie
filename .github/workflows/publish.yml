@@ -1,0 +1,47 @@
+# Publishes n8n-nodes-appie to npm on every version tag push.
+# Starting May 1 2026, n8n requires GitHub Actions publishing with npm provenance.
+#
+# One-time npm setup:
+#   1. Log in to npmjs.com and open the package settings.
+#   2. Under Publish access > Trusted Publishers, add GitHub Actions.
+#   3. Repository owner: appierun
+#      Repository name: n8n-nodes-appie
+#      Workflow name: publish.yml
+#
+# Local release:
+#   npm run release
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Release
+        run: |
+          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          npm run release
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -1,0 +1,302 @@
+{
+  "name": "Create an Appie article and wait until it is ready",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nThis workflow helps content teams start a brand-voice article in Appie and wait until the draft is ready. A manual run reads the topic and article type from Prepare Article Parameters, then Generate New Article starts Appie generation. Creation is asynchronous: the create call returns an article ID, and credits are charged when generation runs. The workflow waits 30 seconds, checks article status, and looks at whether content is present. If generation is still running, it waits again. If Appie marks the article failed, the workflow stops and keeps the error instead of polling forever. When content is ready, Store Completed Article Data keeps the article ID, status, and content so you can copy the draft into your CMS. The workflow does not publish the article. Running it again starts a new article.\n\n### Setup\nInstall the n8n-nodes-appie community node, version 0.1.0, on self-hosted n8n until the package is verified. Add Appie API credentials with a project esk_ key from the Appie API page. The project needs an active author with at least one processed writing sample. In Prepare Article Parameters, replace the placeholder topic and set article_type to light or deeply_researched. A light article costs 100 credits and a deeply researched article costs 500. Run the workflow once and confirm the final content. Package docs and install steps: https://appie.run/docs/n8n\n\n### Customization\nChange the wait time if generation usually takes longer. Add a notification node after Store Completed Article Data if you want the draft sent to email or chat.",
+        "height": 620,
+        "width": 500,
+        "color": 1
+      },
+      "id": "b2c3d4e5-2222-4222-8222-overview0001",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-560, -280]
+    },
+    {
+      "parameters": {
+        "content": "## Start article request\nSet the topic and article type, then start generation in Appie. Replace the placeholder topic before you run the workflow.",
+        "height": 240,
+        "width": 520,
+        "color": 7
+      },
+      "id": "b2c3d4e5-2222-4222-8222-section0001",
+      "name": "Start Article Request",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -200]
+    },
+    {
+      "parameters": {
+        "content": "## Wait and check status\nPause, then read Appie article status. This cluster also receives the retry loop while content is still empty.",
+        "height": 240,
+        "width": 500,
+        "color": 7
+      },
+      "id": "b2c3d4e5-2222-4222-8222-section0002",
+      "name": "Wait And Check Status",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [500, -200]
+    },
+    {
+      "parameters": {
+        "content": "## Keep the result\nStore the finished article when content is present. If Appie marks the article failed, keep the error and stop polling.",
+        "height": 280,
+        "width": 560,
+        "color": 7
+      },
+      "id": "b2c3d4e5-2222-4222-8222-section0003",
+      "name": "Keep The Result",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1080, -240]
+    },
+    {
+      "parameters": {
+        "content": "Replace the placeholder topic before you run this workflow.",
+        "height": 140,
+        "width": 280,
+        "color": 3
+      },
+      "id": "b2c3d4e5-2222-4222-8222-warn000001",
+      "name": "Replace Placeholder Topic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 120]
+    },
+    {
+      "parameters": {},
+      "id": "b2c3d4e5-2222-4222-8222-manual0001",
+      "name": "When Manual Trigger Activated",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "topic",
+              "name": "topic",
+              "value": "Replace with the article topic",
+              "type": "string"
+            },
+            {
+              "id": "article-type",
+              "name": "article_type",
+              "value": "light",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2222-4222-8222-setreq0001",
+      "name": "Prepare Article Parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "resource": "article",
+        "operation": "create",
+        "topic": "={{ $json.topic }}",
+        "articleAdditionalFields": {
+          "articleType": "={{ $json.article_type }}"
+        }
+      },
+      "id": "b2c3d4e5-2222-4222-8222-create0001",
+      "name": "Generate New Article",
+      "type": "n8n-nodes-appie.appie",
+      "typeVersion": 1,
+      "position": [460, 0]
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "b2c3d4e5-2222-4222-8222-wait000001",
+      "name": "Wait 30 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [700, 0]
+    },
+    {
+      "parameters": {
+        "resource": "article",
+        "operation": "get",
+        "articleId": "={{ $('Generate New Article').item.json.id }}"
+      },
+      "id": "b2c3d4e5-2222-4222-8222-getart0001",
+      "name": "Check Article Status",
+      "type": "n8n-nodes-appie.appie",
+      "typeVersion": 1,
+      "position": [920, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-content",
+              "leftValue": "={{ $json.content }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2222-4222-8222-ifready001",
+      "name": "If Article Content Ready",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1140, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "is-failed",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "failed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2222-4222-8222-iffail0001",
+      "name": "If Article Generation Failed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1380, 120]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "article-id",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "content",
+              "name": "content",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2222-4222-8222-setdone001",
+      "name": "Store Completed Article Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1380, -100]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "article-id",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "value": "={{ $json.error }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2222-4222-8222-setfail001",
+      "name": "Store Failed Article Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1620, 120]
+    }
+  ],
+  "connections": {
+    "When Manual Trigger Activated": {
+      "main": [[{ "node": "Prepare Article Parameters", "type": "main", "index": 0 }]]
+    },
+    "Prepare Article Parameters": {
+      "main": [[{ "node": "Generate New Article", "type": "main", "index": 0 }]]
+    },
+    "Generate New Article": {
+      "main": [[{ "node": "Wait 30 Seconds", "type": "main", "index": 0 }]]
+    },
+    "Wait 30 Seconds": {
+      "main": [[{ "node": "Check Article Status", "type": "main", "index": 0 }]]
+    },
+    "Check Article Status": {
+      "main": [[{ "node": "If Article Content Ready", "type": "main", "index": 0 }]]
+    },
+    "If Article Content Ready": {
+      "main": [
+        [{ "node": "Store Completed Article Data", "type": "main", "index": 0 }],
+        [{ "node": "If Article Generation Failed", "type": "main", "index": 0 }]
+      ]
+    },
+    "If Article Generation Failed": {
+      "main": [
+        [{ "node": "Store Failed Article Error", "type": "main", "index": 0 }],
+        [{ "node": "Wait 30 Seconds", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
